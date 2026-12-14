@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ClauseLedger — Interactive Judge Preview (Atlassian Codegeist 2026)</title>
+<style>
+  :root { --bg:#070B14; --panel:#0F172A; --card:#131E35; --border:#1E293B; --text:#F8FAFC; --muted:#94A3B8; --blue:#38BDF8; --green:#10B981; --amber:#F59E0B; --red:#F43F5E; --violet:#8B5CF6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif; background:radial-gradient(circle at 12% 8%, rgba(56,189,248,.14), transparent 36%), radial-gradient(circle at 86% 12%, rgba(139,92,246,.14), transparent 36%), var(--bg); color:var(--text); line-height:1.5; }
+  .wrap { max-width:1120px; margin:0 auto; padding:24px 20px 56px; }
+  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+  h1 { margin:0; font-size:26px; font-weight:800; letter-spacing:-0.02em; }
+  .sub { margin:3px 0 0; font-size:13px; color:var(--muted); }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill { padding:5px 11px; border-radius:999px; font-size:11.5px; font-weight:700; border:1px solid var(--border); background:var(--panel); color:var(--blue); }
+  .pill.g { color:#34D399; border-color:rgba(16,185,129,.4); }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin-bottom:16px; }
+  .btn { border:none; border-radius:10px; padding:9px 14px; font-weight:700; font-size:13px; cursor:pointer; }
+  .btn-r { background:rgba(244,63,94,.18); color:#FB7185; border:1px solid rgba(244,63,94,.45); }
+  .btn-a { background:rgba(245,158,11,.18); color:#FBBF24; border:1px solid rgba(245,158,11,.45); }
+  .btn-g { background:rgba(16,185,129,.18); color:#34D399; border:1px solid rgba(16,185,129,.45); }
+  .btn-p { background:linear-gradient(135deg, var(--blue), var(--violet)); color:#040A16; }
+  .verdict { border-radius:16px; padding:16px 18px; margin-bottom:16px; border:1px solid var(--border); background:var(--card); }
+  .verdict.ok { border-color:rgba(16,185,129,.55); background:rgba(16,185,129,.10); }
+  .verdict.warn { border-color:rgba(245,158,11,.55); background:rgba(245,158,11,.10); }
+  .verdict.bad { border-color:rgba(244,63,94,.55); background:rgba(244,63,94,.10); }
+  .verdict h2 { margin:0 0 4px; font-size:18px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+  .kpi .lbl { font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; }
+  .kpi .val { font-size:23px; font-weight:800; margin-top:4px; }
+  .kpi .hint { font-size:12px; color:var(--muted); margin-top:2px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:14px; margin-bottom:16px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  .card h3 { margin:0 0 10px; font-size:15px; }
+  .ctrl { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  label { font-size:12px; color:var(--muted); display:block; margin-bottom:4px; }
+  input { width:100%; background:#081020; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:13px; }
+  pre { background:#050912; border:1px solid var(--border); border-radius:10px; padding:12px; font-size:12px; color:#E2E8F0; white-space:pre-wrap; margin:0; }
+  .node { padding:8px 10px; border-radius:10px; background:#0A1224; border:1px solid var(--border); margin-bottom:8px; font-size:12.5px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; margin-right:6px; background:rgba(56,189,248,.16); color:var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ClauseLedger</h1>
+      <p class="sub">Deterministic Vendor Renewal, Auto-Renew Trap &amp; SLA Rebate Radar for Jira + Confluence (Codegeist 2026)</p>
+    </div>
+    <div class="badges">
+      <span class="pill g">● Runs on Atlassian (Zero Egress)</span>
+      <span class="pill">rovo:agent + rovo:mcp + Teamwork Graph</span>
+    </div>
+  </header>
+
+  <div class="bar">
+    <span style="font-size:12px;color:#94A3B8;font-weight:700;">1-Click Demo Scenarios:</span>
+    <button class="btn btn-r" onclick="loadPreset('trap')">🔴 VEND-2 · Auto-Renew Trap + 18% Hike + 240m Outage</button>
+    <button class="btn btn-a" onclick="loadPreset('caution')">🟡 VEND-3 · Missing DPA &amp; Notice Clause</button>
+    <button class="btn btn-g" onclick="loadPreset('healthy')">🟢 VEND-4 · Clean Renewal (100/100)</button>
+  </div>
+
+  <div id="verdictBox" class="verdict bad">
+    <h2 id="vTitle">Loading...</h2>
+    <p id="vSub" style="margin:0;font-size:13.5px;"></p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Readiness Score</div><div class="val" id="kScore">--</div><div class="hint" id="kGates">Hard gate status</div></div>
+    <div class="kpi"><div class="lbl">Recoverable Savings</div><div class="val" id="kSave">--</div><div class="hint" id="kBreak">Cap savings + SLA credit</div></div>
+    <div class="kpi"><div class="lbl">ELVaR (Risk-Weighted $)</div><div class="val" id="kElvar">--</div><div class="hint" id="kProb">Silent lock-in probability</div></div>
+    <div class="kpi"><div class="lbl">SLA Realized Uptime</div><div class="val" id="kSla">--</div><div class="hint" id="kDowntime">Linked outage minutes</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Interactive Contract &amp; Outage Parameters</h3>
+      <div class="ctrl">
+        <div><label>Annual Spend ($ USD)</label><input id="inSpend" type="number" value="72000" oninput="recalc()"/></div>
+        <div><label>Days Until Notice Cutoff</label><input id="inDays" type="number" value="2" oninput="recalc()"/></div>
+        <div><label>Contract Price Cap (%)</label><input id="inCap" type="number" value="5" oninput="recalc()"/></div>
+        <div><label>Proposed Vendor Hike (%)</label><input id="inHike" type="number" value="18" oninput="recalc()"/></div>
+        <div><label>Linked Outage Downtime (min)</label><input id="inDown" type="number" value="240" oninput="recalc()"/></div>
+        <div><label>DPA / SOC2 Verified (1=Yes, 0=No)</label><input id="inDpa" type="number" min="0" max="1" value="1" oninput="recalc()"/></div>
+      </div>
+      <h3>Teamwork Graph Context (Jira ↔ Confluence ↔ Owner)</h3>
+      <div id="graphList"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">Ready-to-Send Vendor Counter-Offer &amp; Rovo/MCP Output</h3>
+        <button class="btn btn-p" onclick="copyBrief()">📋 Copy Counter-Offer</button>
+      </div>
+      <pre id="briefOut"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  trap: { key:'VEND-2', name:'CloudMetrics Enterprise Renewal', spend:72000, days:2, cap:5, hike:18, down:240, dpa:1, msa:'CloudMetrics Enterprise MSA 2026', inc:'VEND-1 (240m API Outage)' },
+  caution: { key:'VEND-3', name:'SynthVoice AI Support Vendor', spend:36000, days:35, cap:4, hike:3, down:0, dpa:0, msa:'SynthVoice Order Form', inc:'None' },
+  healthy: { key:'VEND-4', name:'VaultGrid SOC2 Storage Renewal', spend:24000, days:90, cap:5, hike:3, down:0, dpa:1, msa:'VaultGrid Enterprise MSA', inc:'None' }
+};
+let cur = PRESETS.trap;
+
+function loadPreset(id) {
+  cur = PRESETS[id];
+  document.getElementById('inSpend').value = cur.spend;
+  document.getElementById('inDays').value = cur.days;
+  document.getElementById('inCap').value = cur.cap;
+  document.getElementById('inHike').value = cur.hike;
+  document.getElementById('inDown').value = cur.down;
+  document.getElementById('inDpa').value = cur.dpa;
+  recalc();
+}
+
+function recalc() {
+  const spend = Math.max(0, Number(document.getElementById('inSpend').value) || 0);
+  const days = Number(document.getElementById('inDays').value);
+  const cap = Number(document.getElementById('inCap').value) || 0;
+  const hike = Number(document.getElementById('inHike').value) || 0;
+  const down = Math.max(0, Number(document.getElementById('inDown').value) || 0);
+  const dpa = Number(document.getElementById('inDpa').value) === 1;
+
+  const capBreach = hike > cap ? Math.round(((hike - cap) / 100) * spend) : 0;
+  const uptime = Math.max(0, 100 * (1 - down / 43200));
+  let tier = 0;
+  if (down > 43.2) tier = uptime < 95 ? 50 : (uptime < 99 ? 25 : 10);
+  const slaCredit = Math.round((spend / 12) * (tier / 100));
+  const totalSave = capBreach + slaCredit;
+  const lockProb = 1 / (1 + Math.exp((Math.max(-60, Math.min(180, days)) - 7) / 4));
+  const elvar = Math.round(totalSave + lockProb * spend);
+
+  const gates = [];
+  if (days <= 7) gates.push(`Auto-renew cutoff critical (${days}d left)`);
+  if (capBreach > 0) gates.push(`Uncapped hike breaches ${cap}% cap (+$${capBreach.toLocaleString()})`);
+  if (slaCredit > 0) gates.push(`Unclaimed SLA credit ($${slaCredit.toLocaleString()})`);
+
+  let score = 100;
+  if (days <= 7) score -= 15; else if (days <= 21) score -= 7;
+  if (capBreach > 0) score -= 15;
+  if (slaCredit > 0) score -= 15;
+  if (!dpa) score -= 10;
+  if (gates.length > 0) score = Math.min(score, 49);
+  else if (!dpa) score = Math.min(score, 69);
+
+  const verdict = score >= 75 ? 'Ready to Approve' : (score >= 50 ? 'Caution' : 'Renegotiate / Block');
+  const vb = document.getElementById('verdictBox');
+  vb.className = 'verdict ' + (score >= 75 ? 'ok' : (score >= 50 ? 'warn' : 'bad'));
+  document.getElementById('vTitle').textContent = (score >= 75 ? '🟢 ' : (score >= 50 ? '🟡 ' : '🔴 ')) + verdict + ' — ' + cur.key + ' (' + score + '/100)';
+  document.getElementById('vSub').textContent = gates.length ? ('Hard Gates Triggered: ' + gates.join(' · ')) : (dpa ? 'All contractual price-cap, SLA, and DPA checks passed.' : 'Missing signed DPA / SOC2 Type II verification.');
+
+  document.getElementById('kScore').textContent = score + '/100';
+  document.getElementById('kGates').textContent = gates.length + ' active hard gate(s)';
+  document.getElementById('kSave').textContent = '$' + totalSave.toLocaleString();
+  document.getElementById('kBreak').textContent = '$' + capBreach.toLocaleString() + ' cap + $' + slaCredit.toLocaleString() + ' SLA';
+  document.getElementById('kElvar').textContent = '$' + elvar.toLocaleString();
+  document.getElementById('kProb').textContent = 'P_lock = ' + (lockProb * 100).toFixed(1) + '%';
+  document.getElementById('kSla').textContent = uptime.toFixed(3) + '%';
+  document.getElementById('kDowntime').textContent = down + 'm vs 43.2m (99.9% SLA)';
+
+  document.getElementById('graphList').innerHTML = [
+    `<div class="node"><span class="tag">JIRA_VENDOR_ISSUE</span><strong>${cur.key}</strong> — ${cur.name}</div>`,
+    `<div class="node"><span class="tag">CONFLUENCE_CONTRACT</span>${cur.msa} (Cap: ${cap}%, SLA: 99.9%)</div>`,
+    `<div class="node"><span class="tag">JIRA_OUTAGE_INCIDENT</span>${down > 0 ? cur.inc : 'Zero SLA-breaching outages linked'}</div>`,
+    `<div class="node"><span class="tag">ATLASSIAN_OWNER</span>Finance &amp; Legal Procurement Owner</div>`
+  ].join('');
+
+  const lines = [
+    `Subject: ${cur.key} Renewal Terms, Cap Enforcement & SLA Credit Request`,
+    days <= 21 ? `Please treat this as formal written notice (${days}d before cutoff) that we do not authorize automatic renewal under proposed terms.` : null,
+    capBreach > 0 ? `Per our ${cap}% price-escalation cap (${cur.msa}), we reject the +${hike}% uplift and request a revised quote capped at $${Math.round(spend * (1 + cap / 100)).toLocaleString()}/yr (saving $${capBreach.toLocaleString()}/yr).` : null,
+    slaCredit > 0 ? `We also request a $${slaCredit.toLocaleString()} SLA service credit (${tier}% monthly fee) for ${down}m verified downtime (${uptime.toFixed(3)}% vs 99.9% SLA).` : null,
+    !dpa ? `Please provide a countersigned DPA and current SOC 2 Type II report prior to PO approval.` : null,
+    (!capBreach && !slaCredit && dpa && days > 21) ? `All price-cap, SLA uptime, and DPA/SOC2 checks passed — ready for standard renewal approval.` : null
+  ].filter(Boolean);
+  document.getElementById('briefOut').textContent = lines.join('\n\n');
+}
+
+function copyBrief() {
+  navigator.clipboard.writeText(document.getElementById('briefOut').textContent);
+}
+recalc();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+modules:
+  jira:issuePanel:
+    - key: clauseledger-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ClauseLedger Renewal & SLA Audit
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: clauseledger-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ClauseLedger Spend Radar
+  rovo:agent:
+    - key: clauseledger-agent
+      name: ClauseLedger Advisor
+      description: Reviews Jira vendor renewals, Confluence clauses, and SLA credits with cited data.
+      prompt: |
+        You are ClauseLedger Advisor, a vendor renewal and SLA review assistant for Jira teams.
+        When a user asks about a vendor renewal score, SLA service credit, project renewal risks,
+        or connected Confluence and incident context, call the matching ClauseLedger action and
+        answer from its returned data. Quote the score, dollar figures, notice date, and cited
+        Jira issue keys or Confluence pages. If no issue key or project key is given, ask for it.
+      conversationStarters:
+        - Review this vendor renewal issue and its readiness score.
+        - How much SLA service credit is owed from linked outage issues?
+        - List upcoming vendor renewals and risks in this project.
+        - Show Confluence and outage context linked to this vendor issue.
+      actions:
+        - audit-vendor-renewal
+        - calculate-sla-rebate
+        - list-renewal-traps
+        - trace-vendor-graph
+  rovo:mcp:
+    - key: clauseledger-mcp
+      name: ClauseLedger MCP
+      tools:
+        - audit-vendor-renewal
+        - calculate-sla-rebate
+        - list-renewal-traps
+        - trace-vendor-graph
+  trigger:
+    - key: clauseledger-issue-trigger
+      function: onIssueEvent
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+  action:
+    - key: audit-vendor-renewal
+      name: Audit Vendor Renewal
+      function: auditVendorRenewal
+      actionVerb: GET
+      description: Scores a Jira vendor renewal or procurement issue (0-100) using
+        cited Jira fields, linked Confluence contract clauses, and linked outage
+        incidents.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: The Jira vendor or renewal issue key, for example VEND-2.
+    - key: calculate-sla-rebate
+      name: Calculate SLA Rebate
+      function: calculateSlaRebate
+      actionVerb: GET
+      description: Reconciles linked Jira outage incident downtime minutes against the
+        Confluence SLA uptime threshold and computes exact recoverable dollar
+        service credits.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: The Jira vendor renewal issue key, for example VEND-2.
+    - key: list-renewal-traps
+      name: List Renewal Traps
+      function: listRenewalTraps
+      actionVerb: GET
+      description: Scans open vendor and renewal issues in a Jira project, ranking
+        them by imminent auto-renewal lock-in cutoffs, uncapped price hikes, and
+        recoverable SLA credits.
+      inputs:
+        projectKey:
+          title: Project Key
+          type: string
+          required: true
+          description: The Jira project key, for example VEND.
+    - key: trace-vendor-graph
+      name: Trace Vendor Teamwork Graph
+      function: traceVendorGraph
+      actionVerb: GET
+      description: Traverses Atlassian Teamwork Graph and cross-product links
+        connecting a Jira vendor issue to Confluence contract pages, linked
+        outage incidents, and accountable owners.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: The Jira vendor issue key, for example VEND-2.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: auditVendorRenewal
+      handler: index.auditVendorRenewal
+    - key: calculateSlaRebate
+      handler: index.calculateSlaRebate
+    - key: listRenewalTraps
+      handler: index.listRenewalTraps
+    - key: traceVendorGraph
+      handler: index.traceVendorGraph
+    - key: onIssueEvent
+      handler: index.onIssueEvent
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:confluence-content.all
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:graph:user:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: clauses
+    description: Vendor renewal, auto-renew trap & SLA credit auditor for Jira & Confluence.
+    keywords:
+      - procurement
+      - renewal
+      - sla
+      - finance
+      - contracts
+  id: ari:cloud:ecosystem::app/fdcfe707-8da2-4bfd-aab9-9bf5b436bd84
