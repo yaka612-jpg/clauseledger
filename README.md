@@ -2,7 +2,12 @@
 
 > Built for **Atlassian Codegeist 2026** — Category: **Apps for Business Teams**  
 > Targeting Bonus Prizes: **Best Agents (`rovo:agent`)** · **Best App with Atlassian MCP (`rovo:mcp`)** · **Best Apps with Teamwork Graph Integration**  
-> Architecture: **100% Runs on Atlassian (Zero External Network Egress)**
+> Architecture: **100% Runs on Atlassian (Zero External Network Egress — Verified via `forge eligibility -e production`)**  
+> Forge App ID: `ari:cloud:ecosystem::app/fdcfe707-8da2-4bfd-aab9-9bf5b436bd84` · Live Enterprise Demo Site: `https://one-atlas-nawy.atlassian.net`
+
+### Production 1-Click Installation Link (Jira + Confluence)
+- **Install ClauseLedger (Production v2.0.0):** [Install on your Atlassian Cloud Site](https://developer.atlassian.com/console/install/fdcfe707-8da2-4bfd-aab9-9bf5b436bd84?signature=AYABeJv%2BcmmGmEGIcVjaf6S3Bs8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBwffJqkEAUnwyq4V4Qavw0QAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDK3GrNgJXjoegVo0KAIBEIA7Wx6fiO%2BwuBxvoeW9tpGj%2FZ0BrIMMEsQzyr3%2BopS8Db1Ah0asFQ44BoNSTQkmZSn2EploJi25Ay3MowkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFAyKBzHFxsj%2FE%2BQXDey6flAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMr0A7%2BywUAYISribvAgEQgDtaDIZtNU0l%2BGQa6zbZrw2zgv8kcgBz3avono%2BFgpr7NKhDxaZ%2BkMzk99kg%2BIulBnZLMM6fxn1AM%2FmZDwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZXrPCNIJlH7XzE0ny4d9dQAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwoNE3B8Qrs3NNlKWoCARCAO%2FPbx4zdwIDAkbuFLOvj%2FsHUz9glXB7foy98BCxBN1jkNY6QtQepZs3M0YlD2ccg6xTuPcfjJV0L38kfAgAAAAAMAAAQAAAAAAAAAAAAAAAAAPi2gIy8KAKUVIiXCGVquIv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADILOjh0Pew9n6weQUgP9YUncxN6eTaIeZBGO2B0RuXMpjiwn2TJNP4cUGZOiyP7PL4nnOzPvUj5kWXqT7RWGq1kEdI%3D&product=jira&product=confluence)
+- **Privacy Policy:** [PRIVACY.md](https://github.com/yaka612-jpg/clauseledger/blob/main/PRIVACY.md) (`Stores personal data? No`)
 
 ---
 
@@ -37,6 +42,18 @@ Finance, Procurement, and Legal teams track vendor renewals in **Jira**, store c
 3. Click **`Seed 3 Demo Vendor Scenarios (1-Click Judge Setup)`** — ClauseLedger creates 4 realistic linked Jira issues (`1` 240m Outage Incident, `1` High-Risk Auto-Renew Trap + 18% Uncapped Hike = `\$9,960` recoverable savings, `1` Missing DPA Caution, and `1` Healthy `100/100` Renewal).
 4. Open the seeded High-Risk Renewal issue to inspect the live **ClauseLedger Issue Panel** and click **Post Cited Negotiation Brief to Issue** (click a second time to verify SHA-256 KVS duplicate protection).
 5. Open **Rovo Chat** and ask **ClauseLedger Advisor**: *"Audit this vendor renewal issue for auto-renewal traps and SLA credits."*
+
+---
+
+## Live Production Screenshots (`one-atlas-nawy.atlassian.net`)
+
+| View | Live Screenshot |
+|---|---|
+| **1. ClauseLedger Spend Radar (`jira:projectPage`)** | ![Spend Radar](docs/screenshots/01_spend_radar.png) |
+| **2. Renewal & SLA Audit Panel (`jira:issuePanel`)** | ![Issue Panel](docs/screenshots/02_issue_panel.png) |
+| **3. SHA-256 KVS Duplicate Comment Guard** | ![Audit Comment & KVS Guard](docs/screenshots/03_audit_comment_kvs.png) |
+| **4. Live Rovo Agent (`ClauseLedger Advisor`) & MCP** | ![Rovo Agent](docs/screenshots/04_rovo_agent_mcp.png) |
+| **5. Forge Production Distribution (`Runs on Atlassian`)** | ![Forge Distribution](docs/screenshots/05_forge_distribution_roa.png) |
 
 ---
 

@@ -4,3 +4,5 @@ node_modules/
 .env
 *.mp4
 *.log
+
+docs/*.mp4
