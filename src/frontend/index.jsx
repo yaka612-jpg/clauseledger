@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
+  Badge,
   Button,
   Heading,
   Inline,
@@ -8,6 +9,7 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   Stack,
+  Strong,
   Text,
   useProductContext
 } from '@forge/react';
@@ -62,7 +64,7 @@ function IssuePanelView() {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="small" />
-        <Text>ClauseLedger is auditing Jira fields, Confluence clauses &amp; linked outages...</Text>
+        <Text>Auditing Jira, Confluence &amp; outages...</Text>
       </Inline>
     );
   }
@@ -70,72 +72,89 @@ function IssuePanelView() {
   if (!state.data || state.data.error) {
     return (
       <Stack space="space.100">
-        <SectionMessage appearance="error" title="ClauseLedger could not audit this issue">
+        <SectionMessage appearance="error" title="Audit Error">
           <Text>{state.data?.error || 'Unknown error'}</Text>
         </SectionMessage>
-        <Button onClick={load}>Retry Audit</Button>
+        <Button onClick={load}>Retry</Button>
       </Stack>
     );
   }
 
   const { report, graph } = state.data;
+  const spendTxt = report.terms.annualSpendUsd ? `$${report.terms.annualSpendUsd.toLocaleString('en-US')}/yr` : 'N/A';
+  const saveTxt = `$${report.totalRecoverableUsd.toLocaleString('en-US')}`;
+  const elvarTxt = `$${Math.round(report.elvarUsd || 0).toLocaleString('en-US')}`;
+  const cutoffTxt = report.exposure.noticeCutoffDate
+    ? `${report.exposure.noticeCutoffDate} (${report.exposure.daysUntilNoticeCutoff}d)`
+    : 'N/A';
 
   return (
-    <Stack space="space.200">
+    <Stack space="space.150">
       <SectionMessage
         appearance={sectionAppearance(report.verdict)}
-        title={`${report.verdict} — Readiness Score ${report.score}/100`}
+        title={`${report.verdict} · Score ${report.score}/100`}
       >
-        <Stack space="space.050">
-          <Text>
-            Annual Spend: {report.terms.annualSpendUsd ? `$${report.terms.annualSpendUsd.toLocaleString('en-US')}/yr` : 'Not cited'}
-            {' · '}Recoverable Savings: ${report.totalRecoverableUsd.toLocaleString('en-US')}
-            {' · '}ELVaR Exposure: ${(report.elvarUsd || 0).toLocaleString('en-US')}
-            {' · '}Notice Cutoff: {report.exposure.noticeCutoffDate ? `${report.exposure.noticeCutoffDate} (${report.exposure.daysUntilNoticeCutoff}d left)` : 'Not cited'}
-          </Text>
+        <Stack space="space.100">
+          <Inline space="space.100">
+            <Badge appearance="primary">{`Spend ${spendTxt}`}</Badge>
+            <Badge appearance="added">{`Save ${saveTxt}`}</Badge>
+            <Badge appearance="important">{`ELVaR ${elvarTxt}`}</Badge>
+            <Badge appearance="removed">{`Cutoff ${cutoffTxt}`}</Badge>
+          </Inline>
           {report.activeGates.length > 0 && (
-            <Text>Active Hard Gates: {report.activeGates.join(' | ')}</Text>
+            <Stack space="space.050">
+              {report.activeGates.map((g, idx) => (
+                <Text key={`gate-${idx}`}>{`• ${g}`}</Text>
+              ))}
+            </Stack>
           )}
         </Stack>
       </SectionMessage>
 
       <ProgressBar value={report.score / 100} />
 
-      <Stack space="space.100">
-        <Heading as="h4">8-Point Cited Procurement &amp; SLA Checks</Heading>
+      <Stack space="space.050">
+        <Heading as="h4">8-Point Audit</Heading>
         {report.checks.map((c) => (
           <Inline key={c.id} space="space.100" alignBlock="center">
             <Lozenge appearance={checkAppearance(c.status)}>{`${c.points}/${c.maxPoints}`}</Lozenge>
-            <Text>{`${c.label}: ${c.citation}`}</Text>
+            <Strong>{c.label}</Strong>
+            <Text>{`• ${c.citation}`}</Text>
           </Inline>
         ))}
       </Stack>
 
       <Stack space="space.050">
-        <Heading as="h4">{`Teamwork Graph Evidence (${graph.nodeCount} connected nodes)`}</Heading>
+        <Heading as="h4">{`Teamwork Graph (${graph.nodeCount} Nodes)`}</Heading>
         {graph.nodes.map((n) => (
-          <Text key={`${n.type}-${n.id}`}>{`• [${n.type}] ${n.id} — ${n.label} (${n.status})`}</Text>
+          <Text key={`${n.type}-${n.id}`}>{`• [${n.type}] ${n.id} — ${n.status}`}</Text>
         ))}
       </Stack>
 
       <Stack space="space.050">
-        <Heading as="h4">Recommended Next Actions</Heading>
+        <Heading as="h4">Action Plan</Heading>
         {report.nextActions.map((act, idx) => (
-          <Text key={`act-${idx}`}>{`${idx + 1}. ${act}`}</Text>
+          <Text key={`act-${idx}`}>{`• ${act}`}</Text>
         ))}
       </Stack>
 
       {report.counterOfferDraft && (
-        <SectionMessage appearance="information" title="Ready-to-Send Vendor Counter-Offer Draft">
-          <Text>{report.counterOfferDraft}</Text>
+        <SectionMessage appearance="information" title="Counter-Offer Points">
+          <Stack space="space.050">
+            <Text>{`• Cap uplift at ${report.terms.priceCapPct ?? 5}% (save $${(report.exposure.overchargeUsd || 0).toLocaleString('en-US')}/yr)`}</Text>
+            {report.sla.recoverableCreditUsd > 0 && (
+              <Text>{`• Claim $${report.sla.recoverableCreditUsd.toLocaleString('en-US')} SLA credit (${report.sla.totalDowntimeMin}m outage · ${report.sla.creditTierPct}% tier)`}</Text>
+            )}
+            <Text>{`• Total recoverable: ${saveTxt} before ${cutoffTxt}`}</Text>
+          </Stack>
         </SectionMessage>
       )}
 
       <Inline space="space.100">
         <Button appearance="primary" isDisabled={posting} onClick={handlePost}>
-          {posting ? 'Posting Brief...' : 'Post Cited Negotiation Brief to Issue'}
+          {posting ? 'Posting...' : 'Post Negotiation Brief'}
         </Button>
-        <Button onClick={load}>Refresh Audit</Button>
+        <Button onClick={load}>Refresh</Button>
       </Inline>
 
       {postResult && (
@@ -143,7 +162,7 @@ function IssuePanelView() {
           appearance={postResult.error ? 'error' : postResult.duplicateBlocked ? 'information' : 'confirmation'}
           title={postResult.error ? 'Comment Failed' : postResult.duplicateBlocked ? 'Duplicate Blocked (SHA-256 KVS)' : 'Audit Brief Posted'}
         >
-          <Text>{postResult.error || postResult.message}</Text>
+          <Text>{`• ${postResult.error || postResult.message}`}</Text>
         </SectionMessage>
       )}
     </Stack>
@@ -182,7 +201,7 @@ function PortfolioDashboardView() {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="small" />
-        <Text>Loading ClauseLedger Spend &amp; Renewal Portfolio...</Text>
+        <Text>Loading Spend Radar...</Text>
       </Inline>
     );
   }
@@ -190,7 +209,7 @@ function PortfolioDashboardView() {
   if (!state.data || state.data.error) {
     return (
       <Stack space="space.100">
-        <SectionMessage appearance="error" title="Could not load Spend Radar">
+        <SectionMessage appearance="error" title="Load Error">
           <Text>{state.data?.error || 'Unknown error'}</Text>
         </SectionMessage>
         <Button onClick={load}>Retry</Button>
@@ -202,41 +221,41 @@ function PortfolioDashboardView() {
 
   return (
     <Stack space="space.200">
-      <Heading as="h2">{`ClauseLedger Spend Radar — ${summary.projectKey}`}</Heading>
-
-      <SectionMessage
-        appearance={summary.criticalTrapsCount > 0 ? 'warning' : 'confirmation'}
-        title={`$${summary.totalRecoverableUsd.toLocaleString('en-US')} Recoverable Savings Identified Across ${summary.totalIssuesAudited} Vendor Issues`}
-      >
-        <Text>
-          {`Total Spend Audited: $${summary.totalAnnualSpendUsd.toLocaleString('en-US')}/yr · Critical Traps: ${summary.criticalTrapsCount} · Caution: ${summary.cautionCount} · Ready: ${summary.readyCount}`}
-        </Text>
-      </SectionMessage>
+      <Inline spread="space-between" alignBlock="center">
+        <Heading as="h2">{`ClauseLedger Spend Radar — ${summary.projectKey}`}</Heading>
+        <Inline space="space.100">
+          <Button appearance="primary" isDisabled={seeding} onClick={handleSeed}>
+            {seeding ? 'Seeding...' : 'Seed 3 Demo Scenarios'}
+          </Button>
+          <Button onClick={load}>Refresh</Button>
+        </Inline>
+      </Inline>
 
       <Inline space="space.100">
-        <Button appearance="primary" isDisabled={seeding} onClick={handleSeed}>
-          {seeding ? 'Seeding Demo Vendor Scenarios...' : 'Seed 3 Demo Vendor Scenarios (1-Click Judge Setup)'}
-        </Button>
-        <Button onClick={load}>Refresh Portfolio</Button>
+        <Badge appearance="primary">{`${summary.totalIssuesAudited} Vendors`}</Badge>
+        <Badge appearance="default">{`$${summary.totalAnnualSpendUsd.toLocaleString('en-US')}/yr`}</Badge>
+        <Badge appearance="added">{`Save $${summary.totalRecoverableUsd.toLocaleString('en-US')}`}</Badge>
+        <Badge appearance="removed">{`${summary.criticalTrapsCount} Block`}</Badge>
+        <Badge appearance="important">{`${summary.cautionCount} Caution`}</Badge>
+        <Badge appearance="added">{`${summary.readyCount} Ready`}</Badge>
       </Inline>
 
       {seedMsg && (
-        <SectionMessage appearance="information" title="Demo Seeder">
-          <Text>{seedMsg}</Text>
+        <SectionMessage appearance="information" title="Seeder">
+          <Text>{`• ${seedMsg}`}</Text>
         </SectionMessage>
       )}
 
       <Stack space="space.100">
-        <Heading as="h4">Ranked Vendor Renewals (Fix Highest Risk First)</Heading>
+        <Heading as="h4">Ranked Renewals</Heading>
         {rows.length === 0 ? (
-          <Text>No open vendor renewal issues yet. Click "Seed 3 Demo Vendor Scenarios" above to populate realistic test data in 5 seconds.</Text>
+          <Text>• Click "Seed 3 Demo Scenarios" to create sample renewals &amp; outages.</Text>
         ) : (
           rows.map((r) => (
             <Inline key={r.issueKey} space="space.100" alignBlock="center">
-              <Lozenge appearance={verdictAppearance(r.verdict)}>{`${r.score}/100 · ${r.verdict}`}</Lozenge>
-              <Text>
-                {`${r.issueKey} — ${r.summary} | Recoverable: $${r.totalRecoverableUsd.toLocaleString('en-US')} | Cutoff: ${r.exposure.noticeCutoffDate || 'N/A'}`}
-              </Text>
+              <Lozenge appearance={verdictAppearance(r.verdict)}>{`${r.score}/100`}</Lozenge>
+              <Strong>{r.issueKey}</Strong>
+              <Text>{`• ${r.summary} • Save $${r.totalRecoverableUsd.toLocaleString('en-US')} • Cutoff ${r.exposure.noticeCutoffDate || 'N/A'}`}</Text>
             </Inline>
           ))
         )}
@@ -251,7 +270,7 @@ function App() {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="small" />
-        <Text>Initializing ClauseLedger...</Text>
+        <Text>Loading...</Text>
       </Inline>
     );
   }

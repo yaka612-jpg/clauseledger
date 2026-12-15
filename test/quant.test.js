@@ -27,6 +27,15 @@ test('parseDowntimeMinutes parses minutes, hours, and multiple clauses accuratel
   assert.equal(parseDowntimeMinutes('No downtime here'), 0);
 });
 
+test('parseDowntimeMinutes does not double count an outage restated in title and body', () => {
+  // Seeded demo ticket: title "Downtime: 240m" + body "Downtime: 240m" must be 240, not 480.
+  assert.equal(
+    parseDowntimeMinutes('CloudMetrics Production API Outage — Downtime: 240m\nConfirmed by SRE.\nDowntime: 240m\nAffected SLA: 99.9%'),
+    240
+  );
+  assert.equal(parseDowntimeMinutes('Downtime: 4 hours\nOutage: 240 min'), 240);
+});
+
 test('extractContractTerms parses k/M shorthand and merges Jira + Confluence clauses', () => {
   const t1 = extractContractTerms({ summary: 'Vendor A ($120k/yr)', descriptionText: 'Price Cap: 4%' });
   assert.equal(t1.annualSpendUsd, 120000);

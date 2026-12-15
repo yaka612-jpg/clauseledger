@@ -23,12 +23,19 @@ function parseMoney(str) {
 export function parseDowntimeMinutes(text) {
   const s = String(text || '');
   let total = 0;
+  // The same outage is often restated in both the issue title and its body
+  // (e.g. "Downtime: 240m" twice). Identical normalized durations are counted once;
+  // distinct durations (e.g. 30 min + 1.5 hrs) still accumulate.
+  const seen = new Set();
   const explicit = [...s.matchAll(/(?:downtime|outage|sla[- ]?breach)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(h|hr|hrs|hours|m|min|mins|minutes)\b/gi)];
   for (const m of explicit) {
     const val = Number(m[1]);
     const unit = m[2].toLowerCase();
     if (Number.isFinite(val) && val > 0) {
-      total += unit.startsWith('h') ? val * 60 : val;
+      const minutes = unit.startsWith('h') ? val * 60 : val;
+      if (seen.has(minutes)) continue;
+      seen.add(minutes);
+      total += minutes;
     }
   }
   return Math.round(total);

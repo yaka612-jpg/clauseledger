@@ -131,7 +131,11 @@ export async function queryVendorTeamworkGraph(issueKey, rawIssue, confluencePag
   };
 }
 
-export async function getVendorIssueAudit(rawKey) {
+/**
+ * Single source of truth for scoring one issue. Used by BOTH the issue panel and the
+ * portfolio radar so the same issue always produces the same score.
+ */
+async function evaluateIssue(rawKey) {
   const issueKey = validateIssueKey(rawKey);
   const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=${ISSUE_FIELDS}`);
   if (!res.ok) {
@@ -184,11 +188,19 @@ export async function getVendorIssueAudit(rawKey) {
     confluencePages,
     linkedIncidents
   });
+  return { issueKey, issue, report, confluencePages, linkedIncidents };
+}
+
+export async function getVendorIssueAudit(rawKey) {
+  const { issueKey, issue, report, confluencePages, linkedIncidents } = await evaluateIssue(rawKey);
   const graph = await queryVendorTeamworkGraph(issueKey, issue, confluencePages, linkedIncidents);
   const briefText = formatNegotiationBrief(report);
 
   return { report, graph, briefText };
 }
+
+// An issue belongs in the vendor portfolio only if it carries a vendor/renewal signal.
+const VENDOR_SIGNAL = /(\$\s*[\d,.]+\s*[kKmM]?\b|renewal|renew\b|vendor|contract|subscription|licen[cs]e|\bSLA\b|procurement)/i;
 
 export async function getPortfolioDashboard(rawProjectKey) {
   const projectKey = validateProjectKey(rawProjectKey);
@@ -202,40 +214,25 @@ export async function getPortfolioDashboard(rawProjectKey) {
   const data = (await safeJson(res)) || {};
   const issues = data.issues || [];
 
-  const rows = [];
+  const candidateKeys = [];
   for (const item of issues) {
     const f = item.fields || {};
     const desc = adfToText(f.description);
+    const text = `${f.summary || ''}\n${desc}\n${(f.labels || []).join(' ')}`;
     // Skip pure outage child tickets from vendor portfolio table unless they specify annual spend
-    const isIncidentOnly = /downtime\s*[:=]/i.test(`${f.summary}\n${desc}`) && !/\$\s*[\d,]+/.test(`${f.summary}\n${desc}`);
+    const isIncidentOnly = /downtime\s*[:=]/i.test(text) && !/\$\s*[\d,]+/.test(text);
     if (isIncidentOnly) continue;
-
-    // Lightweight linked incident scan for each renewal issue
-    const linkedIncidents = [];
-    for (const link of (f.issuelinks || []).slice(0, 4)) {
-      const lk = link.inwardIssue?.key || link.outwardIssue?.key;
-      const lSum = link.inwardIssue?.fields?.summary || link.outwardIssue?.fields?.summary || '';
-      if (lk) {
-        linkedIncidents.push({
-          key: lk,
-          summary: lSum,
-          downtimeMinutes: parseDowntimeMinutes(lSum)
-        });
-      }
-    }
-
-    const r = evaluateVendorRenewal({
-      key: item.key,
-      summary: f.summary || item.key,
-      descriptionText: desc,
-      dueDate: f.duedate || null,
-      labels: f.labels || [],
-      assigneeName: f.assignee?.displayName || null,
-      confluencePages: [],
-      linkedIncidents
-    });
-    rows.push(r);
+    // Skip unrelated issues (e.g. other apps' tickets) that carry no vendor/renewal signal
+    if (!VENDOR_SIGNAL.test(text)) continue;
+    candidateKeys.push(item.key);
   }
+
+  // Score every candidate with the exact same pipeline as the issue panel
+  // (linked Confluence contract + linked incident bodies), in parallel.
+  const evaluated = await Promise.all(
+    candidateKeys.slice(0, 10).map((k) => evaluateIssue(k).then((e) => e.report).catch(() => null))
+  );
+  const rows = evaluated.filter(Boolean);
 
   rows.sort((a, b) => a.score - b.score || b.elvarUsd - a.elvarUsd);
 
